@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 296" width="980" height="296" role="img" aria-label="AI Cabinet 分权协作流程图">
+  <defs>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#4F46E5"/>
+    </marker>
+  </defs>
+
+  <!-- 背景卡片（深浅色主题下均保持清晰对比度） -->
+  <rect x="4" y="4" width="972" height="288" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <!-- 顶部标题 -->
+  <text x="490" y="33" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="700" fill="#0F172A">
+    AI Cabinet 分权交接闭环（写审分离 · 教考分离 · 项目外只读隔离）
+  </text>
+
+  <!-- 节点 1：君主（用户） -->
+  <rect x="24" y="54" width="196" height="126" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.8"/>
+  <rect x="24" y="54" width="196" height="32" rx="12" fill="#6366F1"/>
+  <rect x="24" y="74" width="196" height="12" fill="#6366F1"/>
+  <text x="122" y="75" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">1. 君主（用户）</text>
+  <text x="40" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 定目标、立场与考纲范围</text>
+  <text x="40" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 选定正文与原始依据</text>
+  <text x="40" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#3730A3">• 保留最终取舍与定稿权</text>
+
+  <!-- 箭头 1 -> 2 -->
+  <line x1="220" y1="117" x2="256" y2="117" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+  <!-- 节点 2：起草官 / 讲师 -->
+  <rect x="262" y="54" width="206" height="126" rx="12" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.8"/>
+  <rect x="262" y="54" width="206" height="32" rx="12" fill="#0284C7"/>
+  <rect x="262" y="74" width="206" height="12" fill="#0284C7"/>
+  <text x="365" y="75" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">2. 起草官 / 讲师</text>
+  <text x="278" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 按提纲起草或讲解概念</text>
+  <text x="278" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 正文与思路 / 讲稿物理分离</text>
+  <text x="278" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#0369A1">• 无权自审或宣布最终通过</text>
+
+  <!-- 箭头 2 -> 3 -->
+  <line x1="468" y1="117" x2="504" y2="117" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+  <!-- 节点 3：导出与脱敏门禁 -->
+  <rect x="510" y="54" width="214" height="126" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+  <rect x="510" y="54" width="214" height="32" rx="12" fill="#D97706"/>
+  <rect x="510" y="74" width="214" height="12" fill="#D97706"/>
+  <text x="617" y="75" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">3. 导出与脱敏门禁（脚本）</text>
+  <text x="526" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 漏附依据 / 讲稿名硬拦截</text>
+  <text x="526" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 零泄露脱敏与越界链接汇总</text>
+  <text x="526" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#B45309">• 项目外只读副本 + SHA-256</text>
+
+  <!-- 箭头 3 -> 4 -->
+  <line x1="724" y1="117" x2="760" y2="117" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+  <!-- 节点 4：复核官 / 考官 -->
+  <rect x="766" y="54" width="190" height="126" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+  <rect x="766" y="54" width="190" height="32" rx="12" fill="#059669"/>
+  <rect x="766" y="74" width="190" height="12" fill="#059669"/>
+  <text x="861" y="75" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF">4. 复核官 / 考官</text>
+  <text x="782" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 新会话仅打开只读副本</text>
+  <text x="782" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" fill="#1E293B">• 对照依据挑刺 / 独立命题</text>
+  <text x="782" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12.5" font-weight="600" fill="#047857">• 只提意见，绝不改原稿</text>
+
+  <!-- 内层回路：君主 -> 起草官（采纳改稿另存 v2） -->
+  <path d="M 146 180 L 146 216 L 394 216 L 394 186" fill="none" stroke="#4F46E5" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-indigo)"/>
+  <rect x="160" y="204" width="220" height="24" rx="12" fill="#EEF2FF" stroke="#818CF8" stroke-width="1"/>
+  <text x="270" y="220" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11.5" font-weight="600" fill="#3730A3">裁决采纳 → 另存新版 (v2)，保留旧版</text>
+
+  <!-- 外层回路：复核官 -> 君主（回传独立意见与反例） -->
+  <path d="M 861 180 L 861 258 L 84 258 L 84 186" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-emerald)"/>
+  <rect x="335" y="245" width="310" height="25" rx="12.5" fill="#ECFDF5" stroke="#34D399" stroke-width="1"/>
+  <text x="490" y="262" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="600" fill="#065F46">回传挑刺意见、反例与核查记录（意见另存，不改原稿）</text>
+</svg>

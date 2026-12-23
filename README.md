@@ -30,15 +30,7 @@
 
 ## 一图看懂协作流程
 
-```mermaid
-flowchart LR
-    U["君主 (用户)<br/>定目标 · 选依据 · 最终裁决"] --> D["起草官 / 讲师<br/>出初稿或讲解 (思路与正文分离)"]
-    D --> G["cabinet_export + sanitize_scan<br/>漏件硬拦截 · 脱敏预检 · 越界链接汇总"]
-    G --> R["项目外只读副本 (v1, v2...)<br/>SHA-256 清单 · 适用检查清单"]
-    R --> E["复核官 / 考官 (新会话只读打开)<br/>对照依据挑刺 / 独立命题批改"]
-    E -->|"只回传意见与反例，不改原稿"| U
-    U -->|"采纳意见后另存新版"| D
-```
+![AI Cabinet 分权协作流程图](docs/images/workflow-zh.svg)
 
 ---
 
@@ -83,6 +75,7 @@ ai-cabinet/
 │   ├── writing-checklist.md          # 《写作清单》（常驻区 <= 10 条）
 │   └── learning-checklist.md         # 《学习清单》（常驻区 <= 10 条）
 ├── docs/
+│   ├── images/                       # 中英文分权协作矢量流程图（SVG）
 │   ├── QUICKSTART.md                 # 10 分钟快速上手（基于社团通知虚构示例）
 │   ├── AGENT_HUD_GUIDE.md            # Agent HUD 对接与排障指南
 │   └── PUBLISHING_CHECKLIST.md       # 公开前脱敏与合规复核清单

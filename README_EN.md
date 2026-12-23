@@ -30,15 +30,7 @@ When working across multiple AI models or sessions for serious writing and study
 
 ## How It Works
 
-```mermaid
-flowchart LR
-    U["Monarch (User)<br/>Sets Goal · Selects Sources · Final Verdict"] --> D["Drafter / Teacher<br/>Produces Draft or Lesson (Reasoning Separated)"]
-    D --> G["cabinet_export + sanitize_scan<br/>Missing-Source Block · Sanitize Check · Link Audit"]
-    G --> R["External Read-Only Copy (v1, v2...)<br/>SHA-256 Manifest · Active Checklist"]
-    R --> E["Reviewer / Examiner (Clean Session)<br/>Fact-Checks Sources / Independent Exam"]
-    E -->|"Returns Critique & Counterexamples Only"| U
-    U -->|"Accepts Edits & Saves New Version"| D
-```
+![AI Cabinet Separation-of-Powers Workflow](docs/images/workflow-en.svg)
 
 ---
 
@@ -83,6 +75,7 @@ ai-cabinet/
 │   ├── writing-checklist.md          # Writing precedent checklist (active <= 10 items)
 │   └── learning-checklist.md         # Learning precedent checklist (active <= 10 items)
 ├── docs/
+│   ├── images/                       # Bilingual SVG workflow diagrams
 │   ├── QUICKSTART.md                 # 10-minute walkthrough
 │   ├── AGENT_HUD_GUIDE.md            # Agent HUD setup and troubleshooting guide
 │   └── PUBLISHING_CHECKLIST.md       # Pre-publish sanitization & compliance checklist
