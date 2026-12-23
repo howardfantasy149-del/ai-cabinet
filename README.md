@@ -1,8 +1,10 @@
 # AI Cabinet（AI 内阁）
 
+**简体中文** | [English](README_EN.md)
+
 > 用户指定谁起草、谁复核、采纳哪些意见。本项目把多 AI 分权协作做成可复用的通用模板与轻量校验工具。
 
-[![CI](https://img.shields.io/badge/CI-unittest%20%2B%20sanitize--scan-blue)](#自动化检查与测试)
+[![CI](https://github.com/howardfantasy149-del/ai-cabinet/actions/workflows/ci.yml/badge.svg)](https://github.com/howardfantasy149-del/ai-cabinet/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20(Zero%20Deps)-green)](#环境要求)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
@@ -26,6 +28,33 @@
 
 ---
 
+## 一图看懂协作流程
+
+```mermaid
+flowchart LR
+    U["君主 (用户)<br/>定目标 · 选依据 · 最终裁决"] --> D["起草官 / 讲师<br/>出初稿或讲解 (思路与正文分离)"]
+    D --> G["cabinet_export + sanitize_scan<br/>漏件硬拦截 · 脱敏预检 · 越界链接汇总"]
+    G --> R["项目外只读副本 (v1, v2...)<br/>SHA-256 清单 · 适用检查清单"]
+    R --> E["复核官 / 考官 (新会话只读打开)<br/>对照依据挑刺 / 独立命题批改"]
+    E -->|"只回传意见与反例，不改原稿"| U
+    U -->|"采纳意见后另存新版"| D
+```
+
+---
+
+## 与其他多智能体方案有什么不同
+
+GitHub 上多数多智能体项目集中在“调 API 自动写代码”或“让 AI 主席替人投票拍板”，而 **AI Cabinet** 专门面向**严肃写作与深度学习**中的认知主权与反偏见校验：
+
+| 维度 | 手工复制粘贴 | 重型 API 编排框架 (LangGraph / CrewAI 等) | 多模型议会 (LLM Council 等) | **AI Cabinet（本项目）** |
+| --- | --- | --- | --- | --- |
+| **使用成本** | 零配置，但易错版漏件 | 需配齐多家 API Key 按量计费 | 通常依赖聚合 API | **零第三方依赖**，直接复用现成桌面客户端（+ 可选 Agent HUD） |
+| **核心场景** | 临时零散问答 | 自动写代码 / 企业后端流水线 | 单轮问答并发互评 | **多轮返工写作（依据核查）+ 深度学习（闭卷总结与教考分离）** |
+| **防模型偏见** | 易串台、易顺从附和 | 同工作区易共享上下文 | 匿名互评，但常由 AI 主席定夺 | **跨席写审分离 + 剥离起草思路/讲稿 + 项目外只读目录隔离** |
+| **最终拍板权** | 人（但缺乏版本留痕） | 自动化状态机 | AI 主席（Chairman）汇总 | **不设 AI 首相/主席，100% 由用户裁决，旧版与哈希完整留痕** |
+
+---
+
 ## 产品边界（v0.2 裁决）
 
 | 维度 | 首版包含 | 明确排除 |
@@ -40,7 +69,8 @@
 
 ```text
 ai-cabinet/
-├── README.md                         # 项目总览与能力边界
+├── README.md                         # 项目总览与能力边界（简体中文）
+├── README_EN.md                      # 英文版项目说明（English）
 ├── LICENSE                           # MIT 开源许可证（适用于本仓库代码与文档）
 ├── THIRD_PARTY_NOTICES.md            # 第三方依赖与参考说明
 ├── charter/
