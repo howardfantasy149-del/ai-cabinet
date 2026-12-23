@@ -123,6 +123,13 @@ python tools/sanitize_scan.py .
 
 ---
 
+## 创作者与协作（Authors & Credits）
+
+- **Cartethy** — 项目发起人、治理章程与产品边界裁决
+- **Gemini (via Google Antigravity)** — 协作架构搭建、零依赖工具实现、真稿测试与独立复核
+
+---
+
 ## 许可协议
 
 本仓库中的代码脚本、通用章程模板、检查清单与使用文档均采用 **MIT License** 开源，全文见 [LICENSE](LICENSE)。第三方项目声明与参考出处见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
