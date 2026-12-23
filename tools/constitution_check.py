@@ -104,7 +104,18 @@ def check_repo(root: Path) -> tuple[bool, list[str], dict[str, int]]:
     return len(errs) == 0, errs, checklist_counts
 
 
+def _configure_utf8_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(description="AI Cabinet 通用章程总纲一致性与检查清单上限核对工具")
     parser.add_argument(
         "--root",

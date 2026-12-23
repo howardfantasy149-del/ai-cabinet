@@ -378,7 +378,18 @@ def has_blocking_findings(findings: Sequence[Finding], *, allow_binary: bool = F
     return False
 
 
+def _configure_utf8_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _configure_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="AI Cabinet 自动化脱敏扫描工具（仅报告相对路径、问题类型与行号，绝不输出敏感原文）"
     )
