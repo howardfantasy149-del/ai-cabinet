@@ -21,8 +21,8 @@ When working across multiple AI models or sessions for serious writing and study
 
 **AI Cabinet** distills multi-AI governance into **reusable templates + two lightweight Python stdlib scripts + an external tool guide**:
 
-1. **Constitutional & Seat Templates** (`charter/`, `checklists/`): Clear separation between the Monarch (User), Drafter/Teacher, Reviewer/Examiner, and Organizer, backed by conflict-of-interest recusal rules and active checklists ($\le 10$ precedent items each).
-2. **One-Command Read-Only Export** (`tools/cabinet_export.py`): Enforces required source attachments for fact-checks, blocks lecture/answer files during learning exams, aggregates out-of-bounds links in one pass, and creates an **external, versioned, read-only directory** with SHA-256 manifests and a ready-to-paste handoff prompt.
+1. **Constitutional & Seat Templates** (`charter/`, `checklists/`): Clear separation between the Monarch (User), Drafter/Teacher, Reviewer/Examiner, and Organizer, backed by conflict-of-interest recusal rules and active checklists (<= 10 precedent items each).
+2. **One-Command Read-Only Export** (`tools/cabinet_export.py`): Enforces required source attachments for fact-checks, blocks lecture/answer files during learning exams, aggregates out-of-bounds links in one pass, supports an optional `--blind` anonymization mode (off by default), and creates an **external, versioned, read-only directory** with SHA-256 manifests and a ready-to-paste handoff prompt.
 3. **Zero-Leakage Sanitize Scanner** (`tools/sanitize_scan.py`): Scans filenames and text content for secret patterns, local personal paths, session UUIDs, custom private keywords, and unparseable binary attachments—**reporting only relative paths, categories, rule IDs, and line numbers without ever printing the matched sensitive string**.
 4. **Agent HUD Integration Guide** (`docs/AGENT_HUD_GUIDE.md`): Connects cleanly with [Agent HUD](https://github.com/jazzenchen/agent-hud-open) (Apache-2.0) as an optional external bridge without copying upstream code, bundling clients, or reinventing a transport layer.
 
@@ -42,7 +42,7 @@ Most multi-agent repositories focus on API-driven autonomous coding pipelines or
 | --- | --- | --- | --- | --- |
 | **Cost & Setup** | Zero setup, high human error | Requires paid multi-vendor API keys | Typically requires aggregator APIs | **Zero pip dependencies**; works directly with your existing desktop AI clients (+ optional Agent HUD) |
 | **Primary Domain** | Ad-hoc Q&A | Automated coding & backend pipelines | Single-turn parallel Q&A | **Iterative writing (source verification) & deep learning (cognitive sovereignty)** |
-| **Bias Mitigation** | Context bleed & anchoring | Shared workspace state | Anonymous peer ranking, AI Chairman synthesis | **Writer != Reviewer + stripped reasoning/lectures + external read-only directory isolation** |
+| **Bias Mitigation** | Context bleed & anchoring | Shared workspace state | Anonymous peer ranking, AI Chairman synthesis | **Writer != Reviewer + stripped reasoning/lectures + external read-only isolation + opt-in `--blind` mode** |
 | **Final Authority** | Human (untracked versions) | Automated state machine | AI Chairman model | **No AI Prime Minister/Chairman; 100% human verdict with versioned SHA-256 audit trails** |
 
 ---
@@ -63,6 +63,7 @@ Most multi-agent repositories focus on API-driven autonomous coding pipelines or
 ai-cabinet/
 ├── README.md                         # Project overview (Simplified Chinese)
 ├── README_EN.md                      # Project overview (English)
+├── CHANGELOG.md                      # Release history
 ├── LICENSE                           # MIT License (code and documentation)
 ├── THIRD_PARTY_NOTICES.md            # Third-party notices and design references
 ├── charter/
@@ -122,7 +123,9 @@ python tools/cabinet_export.py \
   --out-dir ../_cabinet_handoffs
 ```
 
-> Tip: For private local handoffs involving legacy reference documents with historical relative links, pass `--allow-external-links` to record link warnings in `MANIFEST.json` without modifying your original files.
+> Tips:
+> - Pass `--blind` if you want **optional blind review**: `draft/` and `extra/` files are exported with neutral names (`draft_01.md`, etc.) without recording original filenames inside the reviewer bundle (`sources/` keep their names for citation checks). Off by default so you decide per handoff.
+> - For private local handoffs involving legacy reference documents with historical relative links, pass `--allow-external-links` to record link warnings in `MANIFEST.json` without modifying your original files.
 
 ---
 

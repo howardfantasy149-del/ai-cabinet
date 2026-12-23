@@ -304,8 +304,114 @@ class TestCabinetExport(unittest.TestCase):
                 manifest = json.loads((dir1 / "MANIFEST.json").read_text(encoding="utf-8"))
                 self.assertTrue(manifest["allow_external_links"])
                 self.assertEqual(manifest["external_link_warnings"], 2)
+                self.assertFalse(manifest["blind_mode"])
             finally:
                 _make_writable_for_cleanup(out)
+
+    def test_blind_mode_anonymizes_drafts_without_leaking_original_names(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            proj = base / "proj"
+            out = base / "handoffs"
+            proj.mkdir()
+
+            d1 = proj / "01_claude_opus_draft.md"
+            d2 = proj / "02_gemini_neon_alt.md"
+            extra = proj / "gpt_appendix.txt"
+            src = proj / "club_brochure.md"
+            d1.write_text("版本甲正文。\n", encoding="utf-8")
+            d2.write_text("版本乙正文。\n", encoding="utf-8")
+            extra.write_text("附注信息。\n", encoding="utf-8")
+            src.write_text("原始简章依据。\n", encoding="utf-8")
+
+            try:
+                res = cabinet_export.export_handoff(
+                    task_type="writing-factcheck",
+                    title="club-notice",
+                    drafts=[d1, d2],
+                    sources=[src],
+                    extras=[extra],
+                    out_dir=out,
+                    project_root=proj,
+                    blind=True,
+                )
+                self.assertTrue(res["blind_mode"])
+                self.assertEqual(len(res["blind_mapping"]), 3)  # type: ignore[arg-type]
+
+                dir1 = Path(str(res["export_dir"]))
+                # draft/ 与 extra/ 匿名化，sources/ 保留原名便于核对引文
+                self.assertTrue((dir1 / "draft" / "draft_01.md").exists())
+                self.assertTrue((dir1 / "draft" / "draft_02.md").exists())
+                self.assertTrue((dir1 / "extra" / "extra_01.txt").exists())
+                self.assertTrue((dir1 / "sources" / "club_brochure.md").exists())
+                self.assertFalse((dir1 / "draft" / d1.name).exists())
+                self.assertFalse((dir1 / "extra" / extra.name).exists())
+
+                # 导出目录内的 MANIFEST、SUMMARY 与交接语绝不能泄露原文件名
+                manifest_text = (dir1 / "MANIFEST.json").read_text(encoding="utf-8")
+                summary_text = (dir1 / "HANDOFF_SUMMARY.md").read_text(encoding="utf-8")
+                handoff_text = str(res["handoff_message"])
+                for secret_name in (d1.name, d2.name, extra.name):
+                    self.assertNotIn(secret_name, manifest_text)
+                    self.assertNotIn(secret_name, summary_text)
+                    self.assertNotIn(secret_name, handoff_text)
+
+                manifest = json.loads(manifest_text)
+                self.assertTrue(manifest["blind_mode"])
+                self.assertIn("--blind", handoff_text)
+
+                # SHA-256 与原文件严格一致，用户可在本地对照核验
+                hashes = {item["relative_path"]: item["sha256"] for item in manifest["files"]}
+                self.assertEqual(hashes["draft/draft_01.md"], cabinet_export.sha256_file(d1))
+                self.assertEqual(hashes["draft/draft_02.md"], cabinet_export.sha256_file(d2))
+                self.assertEqual(hashes["extra/extra_01.txt"], cabinet_export.sha256_file(extra))
+            finally:
+                _make_writable_for_cleanup(out)
+
+    def test_cli_dry_run_supports_optional_blind_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            proj = base / "proj"
+            out = base / "handoffs"
+            proj.mkdir()
+            d1 = proj / "sol_draft.md"
+            d1.write_text("待审内容。\n", encoding="utf-8")
+
+            rc_default = cabinet_export.main(
+                [
+                    "--task-type",
+                    "writing-critique",
+                    "--title",
+                    "default-check",
+                    "--draft",
+                    str(d1),
+                    "--out-dir",
+                    str(out),
+                    "--project-root",
+                    str(proj),
+                    "--dry-run",
+                ]
+            )
+            self.assertEqual(rc_default, 0)
+
+            rc_blind = cabinet_export.main(
+                [
+                    "--task-type",
+                    "writing-critique",
+                    "--title",
+                    "blind-check",
+                    "--draft",
+                    str(d1),
+                    "--out-dir",
+                    str(out),
+                    "--project-root",
+                    str(proj),
+                    "--blind",
+                    "--dry-run",
+                ]
+            )
+            self.assertEqual(rc_blind, 0)
+            self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

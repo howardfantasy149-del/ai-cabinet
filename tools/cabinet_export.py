@@ -253,6 +253,7 @@ def build_handoff_message(
     allow_no_source: bool,
     allow_external_links: bool = False,
     external_link_warnings: int = 0,
+    blind: bool = False,
 ) -> str:
     draft_str = "、".join(draft_names)
     source_str = "、".join(source_names) if source_names else "（无外部原始依据）"
@@ -278,6 +279,12 @@ def build_handoff_message(
         if allow_external_links and external_link_warnings > 0
         else ""
     )
+    blind_note = (
+        "\n提示：本次由用户主动启用盲审模式（--blind），待审与辅助文件名已匿名化；"
+        "请仅基于文本质量与原始依据独立评判，不要推测起草模型或作者身份。"
+        if blind
+        else ""
+    )
     checklist_line = "已附适用检查清单（见 `checklist/`）。" if has_checklist else "本次未附检查清单。"
 
     return (
@@ -286,7 +293,7 @@ def build_handoff_message(
         f"- 原始依据（`sources/`）：{source_str}\n"
         f"- 清单状态：{checklist_line}\n"
         f"- 复核要求：{action}此轮只回传问题、依据和建议，不修改原稿；复核意见请另存至 `<REVIEW_OUTPUT_PATH>`。"
-        f"{extra_line}{no_src_warn}{ext_link_warn}"
+        f"{extra_line}{no_src_warn}{ext_link_warn}{blind_note}"
     )
 
 
@@ -305,6 +312,7 @@ def export_handoff(
     allow_no_source: bool = False,
     allow_restricted_names: bool = False,
     allow_external_links: bool = False,
+    blind: bool = False,
     skip_scan: bool = False,
     keywords_file: Path | None = None,
     extra_keywords: Sequence[str] = (),
@@ -362,32 +370,52 @@ def export_handoff(
             raise ExportError(f"交接前脱敏扫描未通过，已中止导出：\n{report}")
         scan_status = "pass"
 
-    # 5. 规划版本号与独立目录
+    # 5. 规划版本号、导出文件名（可选盲审匿名化）与独立目录
     today = datetime.date.today().strftime("%Y%m%d")
     title_slug = slugify(title)
     ver, target_dir = resolve_version_dir(resolved_out_root, today, title_slug, version)
+
+    export_plan: dict[str, list[tuple[Path, str]]] = {}
+    blind_mapping: list[dict[str, str]] = []
+    for bucket_name in ("draft", "sources", "extra"):
+        bucket_items: list[tuple[Path, str]] = []
+        for idx, src in enumerate(buckets[bucket_name], 1):
+            if blind and bucket_name in ("draft", "extra"):
+                export_name = f"{bucket_name}_{idx:02d}{src.suffix}"
+                blind_mapping.append(
+                    {
+                        "bucket": bucket_name,
+                        "original_filename": src.name,
+                        "exported_path": f"{bucket_name}/{export_name}",
+                    }
+                )
+            else:
+                export_name = src.name
+            bucket_items.append((src, export_name))
+        export_plan[bucket_name] = bucket_items
 
     handoff_message = build_handoff_message(
         task_type=task_type,
         title=title,
         version=ver,
-        draft_names=[p.name for p in buckets["draft"]],
-        source_names=[p.name for p in buckets["sources"]],
+        draft_names=[name for _, name in export_plan["draft"]],
+        source_names=[name for _, name in export_plan["sources"]],
         has_checklist=resolved_checklist is not None,
         review_note=review_note,
         allow_no_source=allow_no_source,
         allow_external_links=allow_external_links,
         external_link_warnings=len(link_issues),
+        blind=blind,
     )
 
     planned_entries: list[dict[str, str]] = []
     for bucket_name in ("draft", "sources", "extra"):
-        for src in buckets[bucket_name]:
+        for src, export_name in export_plan[bucket_name]:
             planned_entries.append(
                 {
                     "bucket": bucket_name,
-                    "filename": src.name,
-                    "relative_path": f"{bucket_name}/{src.name}",
+                    "filename": export_name,
+                    "relative_path": f"{bucket_name}/{export_name}",
                     "sha256": sha256_file(src),
                 }
             )
@@ -408,6 +436,8 @@ def export_handoff(
         "version": ver,
         "export_dir": str(target_dir),
         "sanitize_scan": scan_status,
+        "blind_mode": blind,
+        "blind_mapping": blind_mapping,
         "allow_no_source": allow_no_source,
         "allow_external_links": allow_external_links,
         "external_link_warnings": len(link_issues),
@@ -424,12 +454,12 @@ def export_handoff(
         target_dir.mkdir(parents=True, exist_ok=False)
 
         for bucket_name in ("draft", "sources", "extra"):
-            if not buckets[bucket_name]:
+            if not export_plan[bucket_name]:
                 continue
             sub_dir = target_dir / bucket_name
             sub_dir.mkdir(parents=True, exist_ok=True)
-            for src in buckets[bucket_name]:
-                dst = sub_dir / src.name
+            for src, export_name in export_plan[bucket_name]:
+                dst = sub_dir / export_name
                 shutil.copy2(src, dst)
                 created_files.append(dst)
 
@@ -441,12 +471,13 @@ def export_handoff(
             created_files.append(dst_chk)
 
         manifest = {
-            "schema_version": "0.2",
+            "schema_version": "0.3",
             "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "task_type": task_type,
             "title": title,
             "version": ver,
             "sanitize_scan": scan_status,
+            "blind_mode": blind,
             "allow_no_source": allow_no_source,
             "allow_external_links": allow_external_links,
             "external_link_warnings": len(link_issues),
@@ -459,11 +490,13 @@ def export_handoff(
         file_rows = "\n".join(
             f"| `{item['relative_path']}` | `{item['sha256'][:16]}...` |" for item in planned_entries
         )
+        blind_line = "已启用（待审与辅助文件名已匿名化）" if blind else "未启用（保留原文件名）"
         summary_md = (
             f"# 只读交接摘要：{title}（{ver}）\n\n"
             f"- **任务类型**：`{task_type}`\n"
             f"- **版本号**：`{ver}`\n"
             f"- **脱敏预检**：`{scan_status}`\n"
+            f"- **盲审模式**：{blind_line}\n"
             f"- **边界提示**：本目录为只读副本；复核者请在新会话中仅打开本目录，不要修改原件。\n\n"
             f"## 交付文件清单与 SHA-256\n\n"
             f"| 文件 | SHA-256（前 16 位） |\n"
@@ -504,6 +537,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--allow-no-source", action="store_true", help="显式允许本次不附原始依据（将写入清单提示）")
     parser.add_argument("--allow-restricted-names", action="store_true", help="允许学习考核模式导出含受限关键词的文件名")
     parser.add_argument("--allow-external-links", action="store_true", help="本地私用交接时允许保留未纳入的外部链接（将记入清单并提示复核者不越界）")
+    parser.add_argument("--blind", action="store_true", help="可选盲审模式：导出副本中将 draft/ 与 extra/ 文件匿名重命名（不写入导出包内清单），以减轻模型品牌/作者身份偏见")
     parser.add_argument("--skip-scan", action="store_true", help="跳过交接前脱敏扫描（不推荐）")
     parser.add_argument("--keywords-file", type=Path, default=None, help="脱敏扫描自定义私密词表")
     parser.add_argument("--keyword", action="append", default=[], help="脱敏扫描额外私密词（可重复）")
@@ -533,6 +567,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             allow_no_source=args.allow_no_source,
             allow_restricted_names=args.allow_restricted_names,
             allow_external_links=args.allow_external_links,
+            blind=args.blind,
             skip_scan=args.skip_scan,
             keywords_file=kw_file,
             extra_keywords=args.keyword,
@@ -549,11 +584,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
         tag = "[DRY-RUN 预览]" if res["dry_run"] else "[EXPORT 完成]"
-        print(f"{tag} 版本：{res['version']} | 任务类型：{res['task_type']} | 脱敏预检：{res['sanitize_scan']}")
+        blind_label = "开启" if res["blind_mode"] else "关闭"
+        print(f"{tag} 版本：{res['version']} | 任务类型：{res['task_type']} | 脱敏预检：{res['sanitize_scan']} | 盲审：{blind_label}")
         print(f"导出目录：{res['export_dir']}")
         print("交付文件：")
         for item in res["files"]:  # type: ignore[union-attr]
             print(f"  - {item['relative_path']} (sha256: {item['sha256'][:16]}...)")
+        if res["blind_mapping"]:
+            print("本地盲审对照（仅显示于本终端，未写入导出目录）：")
+            for m in res["blind_mapping"]:  # type: ignore[union-attr]
+                print(f"  - {m['original_filename']} -> {m['exported_path']}")
         print("\n--- 建议交接语 ---")
         print(res["handoff_message"])
     return 0

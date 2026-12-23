@@ -102,3 +102,23 @@ python tools/cabinet_export.py \
 ```
 
 若误选了文件名包含 `lecture`、`讲稿`、`answer`、`答案` 等疑似讲师推演或未公开答案的文件，脚本会默认拦截并提示排除。
+
+---
+
+## 可选：启用盲审模式（`--blind`）
+
+默认情况下，导出副本会保留你的原始文件名。如果你想进一步减轻复核模型的品牌/身份偏见（例如文件名里带有模型代号或席位名），可以按需追加 `--blind`：
+
+```bash
+python tools/cabinet_export.py \
+  --task-type writing-factcheck \
+  --title club-notice \
+  --draft examples/club-notice/draft_v1.md \
+  --source examples/club-notice/sources/club_brochure.md \
+  --out-dir ../_cabinet_handoffs \
+  --blind
+```
+
+- `draft/` 与 `extra/` 中的文件会在导出副本内自动匿名重命名为 `draft_01.md`、`extra_01.*` 等；
+- `sources/` 保持原文件名不变，方便复核者按文件名准确引用原始依据；
+- 导出目录内的 `MANIFEST.json`、`HANDOFF_SUMMARY.md` 和交接语均**不会写入原文件名**（原始对照表仅打印在你自己的本地终端中，且可通过 SHA-256 随时回溯核对）。
