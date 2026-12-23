@@ -233,6 +233,80 @@ class TestCabinetExport(unittest.TestCase):
             self.assertIn("脱敏扫描未通过", str(ctx2.exception))
             self.assertNotIn(fake_key, str(ctx2.exception))
 
+    def test_collects_all_out_of_bounds_links_in_single_error(self) -> None:
+        uri_prefix = "file" + ":///"
+        user_seg = "Users"
+        abs_uri = f"{uri_prefix}C:/{user_seg}/demo_user/private.md"
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            proj = base / "proj"
+            sub = proj / "sub"
+            sub.mkdir(parents=True)
+            (proj / "existing_ref.md").write_text("ref\n", encoding="utf-8")
+
+            draft = sub / "multi_oob.md"
+            draft.write_text(
+                f"第一处 [存在外部](../existing_ref.md)\n"
+                f"第二处 [死链](../missing_ref.md)\n"
+                f"第三处 [本地绝对]({abs_uri})\n",
+                encoding="utf-8",
+            )
+
+            with self.assertRaises(cabinet_export.ExportError) as ctx:
+                cabinet_export.export_handoff(
+                    task_type="writing-critique",
+                    title="multi-oob",
+                    drafts=[draft],
+                    sources=[],
+                    extras=[],
+                    out_dir=base / "handoffs",
+                    project_root=proj,
+                )
+            msg = str(ctx.exception)
+            self.assertIn("发现 3 处越界或未纳入导出的外部链接", msg)
+            self.assertIn("line 1", msg)
+            self.assertIn("line 2", msg)
+            self.assertIn("line 3", msg)
+            self.assertIn("目标存在，可补入 --source", msg)
+            self.assertIn("疑似历史死链", msg)
+            # 绝对路径原值绝不能泄露到报错里
+            self.assertNotIn(abs_uri, msg)
+
+    def test_allow_external_links_permits_export_and_records_in_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            proj = base / "proj"
+            sub = proj / "sub"
+            out = base / "handoffs"
+            sub.mkdir(parents=True)
+
+            draft = sub / "legacy.md"
+            draft.write_text(
+                "历史链接1 [旧稿](../old_a.md)\n历史链接2 [旧表](../old_b.md)\n",
+                encoding="utf-8",
+            )
+            try:
+                res = cabinet_export.export_handoff(
+                    task_type="writing-critique",
+                    title="legacy-ok",
+                    drafts=[draft],
+                    sources=[],
+                    extras=[],
+                    out_dir=out,
+                    project_root=proj,
+                    allow_external_links=True,
+                )
+                self.assertTrue(res["allow_external_links"])
+                self.assertEqual(res["external_link_warnings"], 2)
+                self.assertIn("--allow-external-links", str(res["handoff_message"]))
+
+                dir1 = Path(str(res["export_dir"]))
+                manifest = json.loads((dir1 / "MANIFEST.json").read_text(encoding="utf-8"))
+                self.assertTrue(manifest["allow_external_links"])
+                self.assertEqual(manifest["external_link_warnings"], 2)
+            finally:
+                _make_writable_for_cleanup(out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -118,7 +118,8 @@ def validate_input_files(
     *,
     task_type: str,
     allow_restricted_names: bool,
-) -> dict[str, list[Path]]:
+    allow_external_links: bool = False,
+) -> tuple[dict[str, list[Path]], list[str]]:
     """校验输入存在性、非目录、非符号链接、无重名覆盖、无学习隔离违规及无越界链接。"""
     resolved_buckets: dict[str, list[Path]] = {}
     all_selected_resolved: set[Path] = set()
@@ -154,8 +155,9 @@ def validate_input_files(
             all_selected_resolved.add(rp)
         resolved_buckets[bucket] = resolved_list
 
-    # 检查选中 Markdown/文本中的越界引用
-    for bucket, files in resolved_buckets.items():
+    # 汇总检查选中 Markdown/文本中的全部越界引用（一次性列出，避免逐条打地鼠）
+    link_issues: list[str] = []
+    for _bucket, files in resolved_buckets.items():
         for fp in files:
             if fp.suffix.lower() not in {".md", ".markdown", ".txt"}:
                 continue
@@ -163,26 +165,36 @@ def validate_input_files(
                 content = fp.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
                 continue
-            for m in MD_LINK_RE.finditer(content):
-                raw_target = m.group(1).strip().strip("<>").split()[0]
-                if not raw_target or raw_target.startswith(("#", "http://", "https://", "mailto:")):
-                    continue
-                if ABS_LOCAL_LINK_RE.match(raw_target):
-                    raise ExportError(
-                        f"文件 `{fp.name}` 包含本地绝对路径链接（越界风险），请先改为相对说明或脱敏后再导出。"
-                    )
-                link_path_str = raw_target.split("#", 1)[0]
-                if not link_path_str:
-                    continue
-                if ".." in Path(link_path_str).parts:
-                    target_resolved = (fp.parent / link_path_str).resolve()
-                    if target_resolved not in all_selected_resolved:
-                        raise ExportError(
-                            f"文件 `{fp.name}` 引用了未纳入本次导出的外部相对路径（`{link_path_str}`），"
-                            "请补选该依据文件或移除越界引用后再导出。"
+            for lineno, line in enumerate(content.splitlines(), 1):
+                for m in MD_LINK_RE.finditer(line):
+                    raw_target = m.group(1).strip().strip("<>").split()[0]
+                    if not raw_target or raw_target.startswith(("#", "http://", "https://", "mailto:")):
+                        continue
+                    if ABS_LOCAL_LINK_RE.match(raw_target):
+                        link_issues.append(
+                            f"  - {fp.name} (line {lineno}): 包含本地绝对路径链接（越界风险，已隐去原路径）"
                         )
+                        continue
+                    link_path_str = raw_target.split("#", 1)[0]
+                    if not link_path_str:
+                        continue
+                    if ".." in Path(link_path_str).parts:
+                        target_resolved = (fp.parent / link_path_str).resolve()
+                        if target_resolved not in all_selected_resolved:
+                            hint = "目标存在，可补入 --source" if target_resolved.exists() else "目标不存在，疑似历史死链"
+                            link_issues.append(
+                                f"  - {fp.name} (line {lineno}): 引用未纳入导出的外部相对路径 `{link_path_str}`（{hint}）"
+                            )
 
-    return resolved_buckets
+    if link_issues and not allow_external_links:
+        joined = "\n".join(link_issues)
+        raise ExportError(
+            f"发现 {len(link_issues)} 处越界或未纳入导出的外部链接，已停止导出：\n"
+            f"{joined}\n"
+            "处理建议：请补选对应依据文件或清理链接；若仅用于本地私用交接且不改动历史原件，可显式传入 --allow-external-links。"
+        )
+
+    return resolved_buckets, link_issues
 
 
 def infer_project_roots(files: Sequence[Path], explicit_root: Path | None) -> list[Path]:
@@ -239,6 +251,8 @@ def build_handoff_message(
     has_checklist: bool,
     review_note: str | None,
     allow_no_source: bool,
+    allow_external_links: bool = False,
+    external_link_warnings: int = 0,
 ) -> str:
     draft_str = "、".join(draft_names)
     source_str = "、".join(source_names) if source_names else "（无外部原始依据）"
@@ -258,6 +272,12 @@ def build_handoff_message(
         if allow_no_source and not source_names
         else ""
     )
+    ext_link_warn = (
+        f"\n提示：本次由用户显式允许保留 {external_link_warnings} 处历史外部链接（--allow-external-links），"
+        "复核者仅以本目录内已交付文件为准，切勿顺藤访问原项目。"
+        if allow_external_links and external_link_warnings > 0
+        else ""
+    )
     checklist_line = "已附适用检查清单（见 `checklist/`）。" if has_checklist else "本次未附检查清单。"
 
     return (
@@ -266,7 +286,7 @@ def build_handoff_message(
         f"- 原始依据（`sources/`）：{source_str}\n"
         f"- 清单状态：{checklist_line}\n"
         f"- 复核要求：{action}此轮只回传问题、依据和建议，不修改原稿；复核意见请另存至 `<REVIEW_OUTPUT_PATH>`。"
-        f"{extra_line}{no_src_warn}"
+        f"{extra_line}{no_src_warn}{ext_link_warn}"
     )
 
 
@@ -284,6 +304,7 @@ def export_handoff(
     require_sources: bool = False,
     allow_no_source: bool = False,
     allow_restricted_names: bool = False,
+    allow_external_links: bool = False,
     skip_scan: bool = False,
     keywords_file: Path | None = None,
     extra_keywords: Sequence[str] = (),
@@ -316,7 +337,7 @@ def export_handoff(
             resolved_checklist = candidate.resolve()
 
     # 3. 校验输入文件、重名、隔离边界与越界引用
-    buckets = validate_input_files(
+    buckets, link_issues = validate_input_files(
         {
             "draft": list(drafts),
             "sources": list(sources),
@@ -324,6 +345,7 @@ def export_handoff(
         },
         task_type=task_type,
         allow_restricted_names=allow_restricted_names,
+        allow_external_links=allow_external_links,
     )
 
     all_user_files = buckets["draft"] + buckets["sources"] + buckets["extra"]
@@ -354,6 +376,8 @@ def export_handoff(
         has_checklist=resolved_checklist is not None,
         review_note=review_note,
         allow_no_source=allow_no_source,
+        allow_external_links=allow_external_links,
+        external_link_warnings=len(link_issues),
     )
 
     planned_entries: list[dict[str, str]] = []
@@ -385,6 +409,8 @@ def export_handoff(
         "export_dir": str(target_dir),
         "sanitize_scan": scan_status,
         "allow_no_source": allow_no_source,
+        "allow_external_links": allow_external_links,
+        "external_link_warnings": len(link_issues),
         "files": planned_entries,
         "handoff_message": handoff_message,
     }
@@ -422,6 +448,8 @@ def export_handoff(
             "version": ver,
             "sanitize_scan": scan_status,
             "allow_no_source": allow_no_source,
+            "allow_external_links": allow_external_links,
+            "external_link_warnings": len(link_issues),
             "files": planned_entries,
         }
         manifest_path = target_dir / "MANIFEST.json"
@@ -475,6 +503,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--require-sources", action="store_true", help="强制要求至少提供一份 --source")
     parser.add_argument("--allow-no-source", action="store_true", help="显式允许本次不附原始依据（将写入清单提示）")
     parser.add_argument("--allow-restricted-names", action="store_true", help="允许学习考核模式导出含受限关键词的文件名")
+    parser.add_argument("--allow-external-links", action="store_true", help="本地私用交接时允许保留未纳入的外部链接（将记入清单并提示复核者不越界）")
     parser.add_argument("--skip-scan", action="store_true", help="跳过交接前脱敏扫描（不推荐）")
     parser.add_argument("--keywords-file", type=Path, default=None, help="脱敏扫描自定义私密词表")
     parser.add_argument("--keyword", action="append", default=[], help="脱敏扫描额外私密词（可重复）")
@@ -503,6 +532,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             require_sources=args.require_sources,
             allow_no_source=args.allow_no_source,
             allow_restricted_names=args.allow_restricted_names,
+            allow_external_links=args.allow_external_links,
             skip_scan=args.skip_scan,
             keywords_file=kw_file,
             extra_keywords=args.keyword,

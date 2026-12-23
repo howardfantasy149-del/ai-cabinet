@@ -94,6 +94,32 @@ class TestSanitizeScan(unittest.TestCase):
             self.assertEqual(count, 1)
             self.assertEqual(findings, [])
 
+    def test_file_uri_and_windows_slash_path_do_not_double_count(self) -> None:
+        uri_prefix = "file" + ":///"
+        user_seg = "Users"
+        win_file_uri = f"{uri_prefix}C:/{user_seg}/demo_user/doc.md"
+        unix_file_uri = f"{uri_prefix}{user_seg}/demo_user/doc.md"
+        win_slash = f"C:/{user_seg}/demo_user/doc.md"
+        unix_plain = f"/{user_seg}/demo_user/doc.md"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sample = root / "paths.md"
+            sample.write_text(
+                "\n".join([win_file_uri, unix_file_uri, win_slash, unix_plain]) + "\n",
+                encoding="utf-8",
+            )
+            findings, _ = sanitize_scan.scan_paths([root], base_dir=root)
+            by_line = {f.line: [x.rule_id for x in findings if x.line == f.line] for f in findings}
+            self.assertEqual(by_line[1], ["local_file_uri"])
+            self.assertEqual(by_line[2], ["local_file_uri"])
+            self.assertEqual(by_line[3], ["windows_user_slash_path"])
+            self.assertEqual(by_line[4], ["unix_home_path"])
+
+            report = sanitize_scan.format_report_text(findings, 1)
+            for raw in (win_file_uri, unix_file_uri, win_slash, unix_plain):
+                self.assertNotIn(raw, report)
+
 
 if __name__ == "__main__":
     unittest.main()

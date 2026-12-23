@@ -141,7 +141,7 @@ CONTENT_RULES: list[tuple[str, str, re.Pattern[str]]] = [
     (
         "PERSONAL_PATH",
         "unix_home_path",
-        re.compile(r"(?<![A-Za-z0-9_.-])/(?:Users|home)/[A-Za-z0-9._-]+(?:/[^\s\"'`<>|()]*)?"),
+        re.compile(r"(?<![A-Za-z0-9_.:/-])/(?:Users|home)/[A-Za-z0-9._-]+(?:/[^\s\"'`<>|()]*)?"),
     ),
     (
         "PERSONAL_PATH",
